@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#f2f4f3" />
+		<title>Финансы</title>
+		<link rel="stylesheet" href="/static/styles.css" />
+		<script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+		<script defer src="/static/app.js"></script>
+	</head>
+	<body>
+		<div class="app-shell">
+			<header class="topbar">
+				<a class="brand" href="/" aria-label="Финансы">
+					<span class="brand-mark" aria-hidden="true">BF</span>
+					<span class="brand-copy"><strong>Bot Finance</strong></span>
+				</a>
+				<div class="topbar-actions">
+					<button class="icon-button" id="export-button" type="button" title="Скачать Excel" aria-label="Скачать Excel">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4" /></svg>
+					</button>
+					<button class="button button-primary top-add" id="top-add-button" type="button">Добавить <span aria-hidden="true">＋</span></button>
+				</div>
+			</header>
+
+			<main>
+				<section class="welcome-row">
+					<div>
+					<h1>Финансы</h1>
+					<p class="subtitle">Сводка за <span id="period-inline">этот месяц</span></p>
+				</div>
+					<div class="date-stamp" id="today-label"></div>
+				</section>
+
+				<div class="telegram-warning" id="telegram-warning" hidden>
+					<strong>Открой приложение из Telegram</strong>
+					<span>Для защиты финансовых данных Web App запускается через кнопку в чате с ботом.</span>
+				</div>
+
+				<section class="period-toolbar" aria-label="Период статистики">
+					<div class="period-heading">
+						<span class="period-caption">Период</span>
+						<strong id="period-label">Этот месяц</strong>
+					</div>
+					<div class="period-controls">
+						<select id="period-kind" aria-label="Тип периода">
+							<option value="month">Месяц</option>
+							<option value="year">Год</option>
+							<option value="all">Всё время</option>
+						</select>
+						<input id="period-month" type="month" aria-label="Выбрать месяц" />
+						<input id="period-year" type="number" min="1900" max="2200" aria-label="Выбрать год" hidden />
+					</div>
+				</section>
+
+				<section class="summary-grid" aria-label="Итоги за период">
+					<article class="summary-card balance-card">
+						<span class="metric-caption">Остаток за период</span>
+						<div class="summary-values" id="balance-summary"><span class="muted">Загрузка…</span></div>
+					</article>
+					<div class="flow-summary">
+						<article class="flow-metric income-card">
+							<span class="metric-caption">Доходы</span>
+							<div class="summary-values" id="income-summary"><span class="muted">Загрузка…</span></div>
+						</article>
+						<article class="flow-metric expense-card">
+							<span class="metric-caption">Расходы</span>
+							<div class="summary-values" id="expense-summary"><span class="muted">Загрузка…</span></div>
+						</article>
+					</div>
+				</section>
+
+				<section class="content-grid">
+					<article class="panel category-panel">
+						<div class="panel-heading">
+						<div><h2>Расходы по категориям</h2></div>
+						</div>
+						<div id="category-list" class="category-list"><p class="empty-copy">Загрузка…</p></div>
+					</article>
+
+					<article class="panel records-panel">
+						<div class="panel-heading">
+							<div><h2>Операции</h2></div>
+							<button class="button button-quiet" id="add-button" type="button"><span aria-hidden="true">＋</span> Новая</button>
+						</div>
+						<div id="record-list" class="record-list"><p class="empty-copy">Загрузка…</p></div>
+						<p class="list-note" id="list-note" hidden></p>
+					</article>
+				</section>
+			</main>
+
+			<footer class="footer"><span>Bot Finance</span><span class="footer-dot"></span><span>Личный учёт доходов и расходов</span></footer>
+		</div>
+
+		<dialog class="record-dialog" id="record-dialog">
+			<form id="record-form" method="dialog">
+				<div class="dialog-heading">
+					<div><h2 id="dialog-title">Добавить запись</h2></div>
+					<button class="icon-button close-button" id="close-dialog" type="button" aria-label="Закрыть">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+					</button>
+				</div>
+
+				<div class="type-switch" id="type-switch" role="group" aria-label="Тип операции">
+					<button type="button" class="type-option selected" data-type="consum">Расход</button>
+					<button type="button" class="type-option" data-type="profit">Доход</button>
+				</div>
+				<input type="hidden" id="record-type" value="consum" />
+
+				<label class="field-label" for="record-amount">Сумма</label>
+				<div class="amount-field"><input id="record-amount" name="amount" inputmode="decimal" type="number" min="0.01" step="0.01" placeholder="0.00" required /><span class="amount-arrow" id="amount-arrow">−</span></div>
+
+				<div class="field-row">
+					<div><label class="field-label" for="record-currency">Валюта</label><input id="record-currency" name="currency" type="text" maxlength="12" value="EUR" required /></div>
+					<div><label class="field-label" for="record-date">Дата</label><input id="record-date" name="date" type="date" required /></div>
+				</div>
+
+				<label class="field-label" for="record-category">Категория <span class="optional">необязательно</span></label>
+				<input id="record-category" name="category" type="text" maxlength="80" list="category-options" placeholder="Например, продукты" autocomplete="off" />
+				<datalist id="category-options"></datalist>
+
+				<label class="field-label" for="record-description">Описание <span class="optional">необязательно</span></label>
+				<textarea id="record-description" name="description" maxlength="500" rows="2" placeholder="Добавь заметку"></textarea>
+
+				<div class="dialog-actions">
+					<button class="button button-quiet" id="cancel-dialog" type="button">Отмена</button>
+					<button class="button button-primary" id="save-record" type="submit">Сохранить запись</button>
+				</div>
+			</form>
+		</dialog>
+
+		<div class="toast" id="toast" role="status" aria-live="polite"></div>
+	</body>
+</html>
